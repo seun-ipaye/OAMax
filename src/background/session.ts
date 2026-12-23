@@ -4,8 +4,10 @@ import { filterProblems, pickNext, pickSet, type Rng } from "./picker";
 // Pure session transitions. The service worker handles storage and tabs around these.
 
 export class NoProblemsError extends Error {
-  constructor() {
-    super("No free problems match those topics and difficulties.");
+  constructor(listName?: string) {
+    super(
+      `No free problems${listName ? ` in ${listName}` : ""} match those topics and difficulties.`,
+    );
   }
 }
 
@@ -31,7 +33,7 @@ export function createSession(
     const next = open ?? pickNext(problems, config, new Set(), rng);
     queue = next ? [next] : [];
   }
-  if (queue.length === 0) throw new NoProblemsError();
+  if (queue.length === 0) throw new NoProblemsError(config.list?.name);
 
   return {
     id: crypto.randomUUID(),

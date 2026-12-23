@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Problem, SessionConfig } from "../shared/types";
+import type { Problem, ProblemList, SessionConfig } from "../shared/types";
 import { allTopics, filterProblems, pickNext, pickSet, PROBLEMS } from "./picker";
 
 const p = (
@@ -36,6 +36,20 @@ describe("filterProblems", () => {
       (x) => x.id,
     );
     expect(ids).toEqual([2, 4]);
+  });
+
+  it("keeps to the list, ignoring its paid and unknown problems, with filters on top", () => {
+    const list: ProblemList = {
+      kind: "problem-list",
+      slug: "x",
+      name: "X",
+      slugs: ["p-4", "p-1", "p-5", "not-in-bank"],
+    };
+    const ids = (topics: string[]) =>
+      filterProblems(bank, { topics, difficulties: [], list }).map((x) => x.id);
+    expect(ids([])).toEqual([1, 4]);
+    expect(ids(["Graph"])).toEqual([4]);
+    expect(ids(["DP"])).toEqual([]);
   });
 });
 

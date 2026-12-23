@@ -52,9 +52,11 @@ export const loadHistory = () => get("history");
 
 export async function addToHistory(session: Session): Promise<void> {
   const history = await loadHistory();
+  // Nothing reads the list once a session is over, and big ones would fill up storage.
+  const archived = { ...session, config: { ...session.config, list: undefined } };
   await set(
     "history",
-    [session, ...history.filter((s) => s.id !== session.id)].slice(0, HISTORY_LIMIT),
+    [archived, ...history.filter((s) => s.id !== session.id)].slice(0, HISTORY_LIMIT),
   );
 }
 

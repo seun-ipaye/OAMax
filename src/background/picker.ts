@@ -6,14 +6,19 @@ export const PROBLEMS = rawProblems as Problem[];
 /** Random number in [0, 1). Injectable so tests are deterministic. */
 export type Rng = () => number;
 
-/** Free problems matching any selected topic and any selected difficulty. Empty filter = any. */
+/**
+ * Free problems in the selected list matching any selected topic and any selected difficulty.
+ * Empty filter or no list = any.
+ */
 export function filterProblems(
   problems: Problem[],
-  { topics, difficulties }: Pick<SessionConfig, "topics" | "difficulties">,
+  { topics, difficulties, list }: Pick<SessionConfig, "topics" | "difficulties" | "list">,
 ): Problem[] {
+  const listed = list && new Set(list.slugs);
   return problems.filter(
     (p) =>
       !p.paidOnly &&
+      (!listed || listed.has(p.slug)) &&
       (difficulties.length === 0 || difficulties.includes(p.difficulty)) &&
       (topics.length === 0 || p.tags.some((t) => topics.includes(t))),
   );

@@ -13,9 +13,19 @@ export interface Problem {
 /** Minutes allowed per question, by difficulty. OA mode only. */
 export type TimeLimits = Record<Difficulty, number>;
 
+/** A LeetCode study plan or problem list, saved whole so sessions never need to refetch it. */
+export interface ProblemList {
+  kind: "study-plan" | "problem-list";
+  slug: string;
+  name: string;
+  /** Every problem in the list, including any missing from data/problems.json. */
+  slugs: string[];
+}
+
 interface BaseConfig {
   topics: string[]; // empty = any topic
   difficulties: Difficulty[]; // empty = any difficulty
+  list?: ProblemList; // missing = the whole problem bank
 }
 
 /** Practice: untimed, endless, must get Accepted (or skip) to move on. */

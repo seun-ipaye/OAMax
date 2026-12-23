@@ -97,6 +97,13 @@ describe("history", () => {
     expect((await loadHistory()).map((s) => s.id)).toEqual(["a", "b"]);
   });
 
+  it("drops the list's problems, which are only needed while playing", async () => {
+    const s = session("a");
+    const list = { kind: "problem-list" as const, slug: "x", name: "X", slugs: ["p-1"] };
+    await addToHistory({ ...s, config: { ...s.config, list } });
+    expect((await loadHistory())[0].config.list).toBeUndefined();
+  });
+
   it("caps at the history limit", async () => {
     for (let i = 0; i < HISTORY_LIMIT + 5; i++) await addToHistory(session(String(i)));
     const history = await loadHistory();

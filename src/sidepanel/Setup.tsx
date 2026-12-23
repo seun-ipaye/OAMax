@@ -8,7 +8,8 @@ import {
 } from "../shared/constants";
 import { send } from "../shared/messages";
 import { loadSettings, updateSettings } from "../shared/storage";
-import type { Difficulty, Mode, SessionConfig, TimeLimits } from "../shared/types";
+import type { Difficulty, Mode, ProblemList, SessionConfig, TimeLimits } from "../shared/types";
+import ListPicker from "./ListPicker";
 import TopicPicker from "./TopicPicker";
 
 const TOPICS = topicCounts(PROBLEMS);
@@ -17,6 +18,9 @@ export default function Setup() {
   const [mode, setMode] = useState<Mode>("practice");
   const [topics, setTopics] = useState<string[]>([]);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
+  const [list, setList] = useState<ProblemList>();
+  const [link, setLink] = useState("");
+  const [loadingList, setLoadingList] = useState(false);
   const [timeLimits, setTimeLimits] = useState<TimeLimits>(DEFAULT_TIME_LIMITS);
   const [questionCount, setQuestionCount] = useState(DEFAULT_OA_QUESTION_COUNT);
   const [error, setError] = useState<string | null>(null);
@@ -31,13 +35,18 @@ export default function Setup() {
         setMode(lastConfig.mode);
         setTopics(lastConfig.topics);
         setDifficulties(lastConfig.difficulties);
+        setList(lastConfig.list);
       }
     });
   }, []);
 
   const matching = useMemo(
-    () => filterProblems(PROBLEMS, { topics, difficulties }).length,
-    [topics, difficulties],
+    () => filterProblems(PROBLEMS, { topics, difficulties, list }).length,
+    [topics, difficulties, list],
+  );
+  const usable = useMemo(
+    () => filterProblems(PROBLEMS, { topics: [], difficulties: [], list }).length,
+    [list],
   );
 
   const toggleDifficulty = (d: Difficulty) =>
@@ -55,10 +64,14 @@ export default function Setup() {
   };
 
   async function start() {
+    if (link.trim()) {
+      setError("Load the list link or clear it first.");
+      return;
+    }
     const config: SessionConfig =
       mode === "oa"
-        ? { mode, topics, difficulties, questionCount, timeLimits }
-        : { mode, topics, difficulties };
+        ? { mode, topics, difficulties, list, questionCount, timeLimits }
+        : { mode, topics, difficulties, list };
     setStarting(true);
     setError(null);
     try {
@@ -113,6 +126,22 @@ export default function Setup() {
       </section>
 
       <section>
+        <ListPicker
+          selected={list}
+          onChange={setList}
+          link={link}
+          onLinkChange={(next) => {
+            setLink(next);
+            setError(null);
+          }}
+          loading={loadingList}
+          onLoadingChange={setLoadingList}
+          usable={usable}
+          matching={matching}
+        />
+      </section>
+
+      <section>
         <TopicPicker topics={TOPICS} selected={topics} onChange={setTopics} />
       </section>
 
@@ -153,7 +182,11 @@ export default function Setup() {
 
       <footer>
         {error && <p className="error">{error}</p>}
-        <button type="submit" className="primary" disabled={starting || matching === 0}>
+        <button
+          type="submit"
+          className="primary"
+          disabled={starting || loadingList || matching === 0}
+        >
           {starting ? "Starting…" : "Start"}
         </button>
       </footer>

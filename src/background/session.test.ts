@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TIME_LIMITS } from "../shared/constants";
-import type { Problem, SessionConfig, Submission } from "../shared/types";
+import type { Problem, ProblemList, Session, SessionConfig, Submission } from "../shared/types";
 import {
   advance,
   createSession,
@@ -44,6 +44,25 @@ describe("createSession", () => {
   it("uses the configured OA question count, capped by the pool", () => {
     expect(createSession({ ...oa, questionCount: 2 }, 1, bank, 0).queue).toHaveLength(2);
     expect(createSession({ ...oa, questionCount: 10 }, 1, bank, 0).queue).toHaveLength(bank.length);
+  });
+
+  it("stays inside the selected list, in both modes", () => {
+    const list: ProblemList = {
+      kind: "problem-list",
+      slug: "x",
+      name: "My list",
+      slugs: ["p-2", "p-3"],
+    };
+    const ids = (s: Session) => s.queue.map((p) => p.id).sort();
+    expect(ids(createSession({ ...oa, list }, 1, bank, 0))).toEqual([2, 3]);
+
+    let s = createSession({ ...practice, list }, 1, bank, 0, Math.random, "p-4");
+    s = advance(s, "skipped", bank, 0);
+    expect(ids(s)).toEqual([2, 3]);
+    expect(advance(s, "skipped", bank, 0).status).toBe("finished");
+
+    const none = { ...practice, list: { ...list, slugs: ["not-in-bank"] } };
+    expect(() => createSession(none, 1, bank, 0)).toThrow("No free problems in My list match");
   });
 
   it("picks just one problem for practice", () => {
@@ -130,13 +149,21 @@ describe("endSession", () => {
 
   it("keeps an Accepted on the current problem", () => {
     let s = createSession(practice, 1, bank, 0);
-    s = { ...s, currentSubmissions: [{ slug: currentProblem(s)!.slug, verdict: "Accepted", submittedAt: 1 }] };
+    s = {
+      ...s,
+      currentSubmissions: [{ slug: currentProblem(s)!.slug, verdict: "Accepted", submittedAt: 1 }],
+    };
     expect(endSession(s, 2).results.map((r) => r.outcome)).toEqual(["accepted"]);
   });
 
   it("marks a current problem with only failed submissions as failed", () => {
     let s = createSession(practice, 1, bank, 0);
-    s = { ...s, currentSubmissions: [{ slug: currentProblem(s)!.slug, verdict: "Wrong Answer", submittedAt: 1 }] };
+    s = {
+      ...s,
+      currentSubmissions: [
+        { slug: currentProblem(s)!.slug, verdict: "Wrong Answer", submittedAt: 1 },
+      ],
+    };
     expect(endSession(s, 2).results.map((r) => r.outcome)).toEqual(["failed"]);
   });
 
